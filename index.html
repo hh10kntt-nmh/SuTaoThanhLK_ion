@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sự Tạo Thành Liên Kết Ion - Interactive Learning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom Styles for Atom Simulation */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8; /* Light neutral background */
+            color: #1e293b;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            margin: 0 auto;
+        }
+
+        /* Atom Visuals */
+        .atom-wrapper {
+            transition: all 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nucleus {
+            position: relative;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            z-index: 20;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .electron-shell {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px dashed #cbd5e1; /* Slate 300 */
+            z-index: 10;
+        }
+
+        .electron-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            z-index: 30;
+            box-shadow: 0 0 4px rgba(0,0,0,0.2);
+            transition: top 1s ease-in-out, left 1s ease-in-out, background-color 0.3s;
+        }
+
+        .charge-indicator {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #fbbf24; /* Amber 400 */
+            color: #78350f; /* Amber 900 */
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .charge-indicator.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .bond-line {
+            position: absolute;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0;
+            opacity: 0;
+            transition: width 1s ease, opacity 0.5s ease;
+        }
+        
+        /* Utility for animation steps */
+        .step-active {
+            background-color: #eff6ff; /* Blue 50 */
+            border-left: 4px solid #3b82f6; /* Blue 500 */
+        }
+    </style>
+    <!-- Chosen Palette: Scientific Blue & Neutral
+         Background: #f0f4f8 (Slate 50)
+         Primary: #3b82f6 (Blue 500) - Actions/Metals
+         Secondary: #10b981 (Emerald 500) - Non-metals/Success
+         Accent: #fbbf24 (Amber 400) - Electrons/Energy
+         Text: #1e293b (Slate 800)
+    -->
+    
+    <!-- Application Structure Plan:
+         1. Header: Context setting "Ionic Bonding Simulator".
+         2. Theory Summary: Brief cards defining the core mechanism (Metal -> Cation, Non-metal -> Anion).
+         3. Interactive Laboratory (The Core):
+            - Selection Tabs: Toggle between NaCl, CaCl2, MgO, etc.
+            - Visual Stage: Canvas-free DOM animation for crisp scaling and accessibility.
+            - Controls: Step-by-step or Auto-play.
+            - Real-time Data: Chart.js bar chart showing Charge State (0 -> +/-) to visualize the result.
+         4. Practice/Quiz: "Ion Matchmaker" based on Question 4/5 of the report.
+    -->
+
+    <!-- Visualization & Content Choices:
+         - Atom Sim: HTML/CSS divs. Best for accessibility and simple linear animations of electrons. No SVG/Mermaid.
+         - Charge Monitor: Chart.js Bar Chart. Goal: Quantify the qualitative change. Show visually that Na becomes +1 and Cl becomes -1.
+         - Interactive Lists: Practice section using grid layout + JS validation.
+         - Data Source: All stoichiometry and examples directly from "Ly_thuyet_Lien_ket_Ion.md".
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navigation / Header -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-atom text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-800 tracking-tight">IonicBond Explorer</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="scrollToSection('theory')" class="text-gray-600 hover:text-blue-600 font-medium transition">Lý Thuyết</button>
+                    <button onclick="scrollToSection('simulation')" class="text-gray-600 hover:text-blue-600 font-medium transition">Mô Phỏng</button>
+                    <button onclick="scrollToSection('practice')" class="text-gray-600 hover:text-blue-600 font-medium transition">Luyện Tập</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-12">
+
+        <!-- SECTION 1: THEORY OVERVIEW -->
+        <section id="theory" class="space-y-6">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-900 mb-4">SỰ TẠO THÀNH LIÊN KẾT ION</h2>
+                <p class="text-lg text-gray-600">GV Nguyễn Mạnh Hưng, trường THPT Trại Cau.</p>
+                <p class="text-lg text-gray-600">
+                    Liên kết ion được hình thành do <span class="text-blue-600 font-bold">lực hút tĩnh điện</span> giữa các ion mang điện tích trái dấu.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1: Metal -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border-t-4 border-blue-500 hover:shadow-md transition">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">Kim Loại Điển Hình</h3>
+                    </div>
+                    <p class="text-gray-600">Có xu hướng <strong>nhường electron</strong> để trở thành ion dương (Cation).</p>
+                    <div class="mt-3 bg-blue-50 text-blue-800 px-3 py-1 rounded text-sm inline-block">
+                        Ví dụ: Na &rarr; Na<sup>+</sup> + 1e
+                    </div>
+                </div>
+
+                <!-- Card 2: Mechanism -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border-t-4 border-purple-500 hover:shadow-md transition text-center flex flex-col justify-center items-center">
+                    <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mb-2 text-xl">
+                        <i class="fas fa-magnet"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-800">Lực Hút Tĩnh Điện</h3>
+                    <p class="text-gray-600 mt-2">Hai ion trái dấu hút nhau tạo thành phân tử.</p>
+                </div>
+
+                <!-- Card 3: Non-Metal -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border-t-4 border-green-500 hover:shadow-md transition">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 mr-3">
+                            <i class="fas fa-minus"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">Phi Kim Điển Hình</h3>
+                    </div>
+                    <p class="text-gray-600">Có xu hướng <strong>nhận electron</strong> để trở thành ion âm (Anion).</p>
+                    <div class="mt-3 bg-green-50 text-green-800 px-3 py-1 rounded text-sm inline-block">
+                        Ví dụ: Cl + 1e &rarr; Cl<sup>-</sup>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: INTERACTIVE SIMULATION -->
+        <section id="simulation" class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+            <!-- Sim Header -->
+            <div class="bg-gray-50 border-b border-gray-200 p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">Phòng Thí Nghiệm Ảo</h2>
+                    <p class="text-sm text-gray-500">Chọn phản ứng và quan sát quá trình hình thành liên kết</p>
+                </div>
+                <div class="flex space-x-2 overflow-x-auto pb-2 md:pb-0 w-full md:w-auto">
+                    <!-- Scenario Tabs -->
+                    <button onclick="loadScenario('NaCl')" class="sim-tab px-4 py-2 rounded-lg text-sm font-bold transition bg-blue-600 text-white shadow-md hover:bg-blue-700 active" data-id="NaCl">NaCl</button>
+                    <button onclick="loadScenario('CaCl2')" class="sim-tab px-4 py-2 rounded-lg text-sm font-bold transition bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-id="CaCl2">CaCl₂</button>
+                    <button onclick="loadScenario('MgO')" class="sim-tab px-4 py-2 rounded-lg text-sm font-bold transition bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-id="MgO">MgO</button>
+                    <button onclick="loadScenario('CaO')" class="sim-tab px-4 py-2 rounded-lg text-sm font-bold transition bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-id="CaO">CaO</button>
+                    <button onclick="loadScenario('MgCl2')" class="sim-tab px-4 py-2 rounded-lg text-sm font-bold transition bg-white text-gray-600 hover:bg-gray-100 border border-gray-200" data-id="MgCl2">MgCl₂</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 min-h-[500px]">
+                <!-- Left: Controls & Analysis -->
+                <div class="lg:col-span-1 p-6 border-r border-gray-100 flex flex-col gap-6 bg-gray-50/50">
+                    
+                    <!-- Control Panel -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-3 uppercase text-xs tracking-wider">Điều Khiển</h3>
+                        <button onclick="playSimulation()" id="play-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-sm transition flex items-center justify-center gap-2 mb-3">
+                            <i class="fas fa-play"></i> Bắt đầu phản ứng
+                        </button>
+                        <button onclick="resetSimulation()" class="w-full bg-white hover:bg-gray-50 text-gray-700 font-semibold py-2 px-4 rounded-lg border border-gray-300 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-redo-alt"></i> Làm lại
+                        </button>
+                    </div>
+
+                    <!-- Step Description -->
+                    <div class="flex-grow bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-3 uppercase text-xs tracking-wider">Trạng Thái</h3>
+                        <div id="sim-log" class="text-sm space-y-3 text-gray-600">
+                            <p class="p-2 rounded step-active" id="log-step-0">1. Sẵn sàng: Các nguyên tử ở trạng thái trung hòa.</p>
+                            <p class="p-2 rounded opacity-50" id="log-step-1">2. Chuyển Electron: Kim loại nhường e cho phi kim.</p>
+                            <p class="p-2 rounded opacity-50" id="log-step-2">3. Ion hóa: Hình thành Cation (+) và Anion (-).</p>
+                            <p class="p-2 rounded opacity-50" id="log-step-3">4. Liên kết: Lực hút tĩnh điện giữ chúng lại.</p>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Chart -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-2 uppercase text-xs tracking-wider">Giám sát điện tích</h3>
+                        <div class="chart-container" style="height: 150px;">
+                            <canvas id="chargeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Visualization Stage -->
+                <div class="lg:col-span-2 relative bg-slate-50 overflow-hidden flex flex-col">
+                    <div class="absolute top-4 left-4 z-10">
+                        <span id="formula-badge" class="bg-white/90 backdrop-blur px-3 py-1 rounded-full text-sm font-bold text-blue-800 shadow border border-blue-100">NaCl</span>
+                    </div>
+
+                    <!-- The Canvas Area for Atoms -->
+                    <div id="atom-stage" class="relative w-full flex-grow h-[400px] md:h-auto overflow-hidden">
+                        <!-- Atoms injected via JS -->
+                    </div>
+
+                    <!-- Explanation Footer in Stage -->
+                    <div class="bg-white/80 backdrop-blur p-4 border-t border-gray-200 text-center">
+                        <p id="dynamic-explanation" class="text-gray-700 italic font-medium">
+                            Nguyên tử Na nhường 1 electron cho nguyên tử Cl.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: PRACTICE (Question 4 & 5) -->
+        <section id="practice" class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Luyện Tập & Vận Dụng</h2>
+                <p class="text-gray-600">Dựa trên kiến thức đã học, hãy hoàn thành các bài tập sau.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <!-- Question 4: Matching -->
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-4 flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mr-2 text-sm">Q4</span>
+                        Ghép cặp Ion
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">Chọn 1 Cation và 1 Anion để xem hợp chất tạo thành.</p>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="space-y-2">
+                            <p class="text-xs font-bold text-gray-400 uppercase">Cation (Kim loại)</p>
+                            <button onclick="selectIon('cation', 'Na', 1)" class="ion-btn cation w-full p-3 rounded border border-blue-200 bg-blue-50 text-blue-700 font-bold hover:bg-blue-100 transition" data-ion="Na">Na<sup>+</sup></button>
+                            <button onclick="selectIon('cation', 'Mg', 2)" class="ion-btn cation w-full p-3 rounded border border-blue-200 bg-blue-50 text-blue-700 font-bold hover:bg-blue-100 transition" data-ion="Mg">Mg<sup>2+</sup></button>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs font-bold text-gray-400 uppercase">Anion (Phi kim)</p>
+                            <button onclick="selectIon('anion', 'Cl', 1)" class="ion-btn anion w-full p-3 rounded border border-green-200 bg-green-50 text-green-700 font-bold hover:bg-green-100 transition" data-ion="Cl">Cl<sup>-</sup></button>
+                            <button onclick="selectIon('anion', 'O', 2)" class="ion-btn anion w-full p-3 rounded border border-green-200 bg-green-50 text-green-700 font-bold hover:bg-green-100 transition" data-ion="O">O<sup>2-</sup></button>
+                        </div>
+                    </div>
+
+                    <div id="match-result" class="hidden p-4 rounded-lg bg-gray-50 border border-gray-200 text-center animate-pulse">
+                        <span class="text-gray-500">Đang ghép...</span>
+                    </div>
+                </div>
+
+                <!-- Question 5: Written Description -->
+                <div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-4 flex items-center">
+                        <span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center mr-2 text-sm">Q5</span>
+                        Mô tả quá trình
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="group">
+                            <button onclick="toggleAccordion('desc-cao')" class="flex justify-between items-center w-full p-4 text-left bg-gray-50 hover:bg-gray-100 rounded-lg transition">
+                                <span class="font-semibold text-gray-700">a) Sự tạo thành Calcium Oxide (CaO)</span>
+                                <i class="fas fa-chevron-down text-gray-400 group-hover:text-gray-600 transition"></i>
+                            </button>
+                            <div id="desc-cao" class="hidden p-4 text-gray-600 text-sm border-l-4 border-purple-400 ml-2 mt-2 bg-purple-50 rounded-r">
+                                Ca nhường 2e tạo Ca<sup>2+</sup>, O nhận 2e tạo O<sup>2-</sup>. Hai ion hút nhau tạo CaO.
+                            </div>
+                        </div>
+                        
+                        <div class="group">
+                            <button onclick="toggleAccordion('desc-mgcl2')" class="flex justify-between items-center w-full p-4 text-left bg-gray-50 hover:bg-gray-100 rounded-lg transition">
+                                <span class="font-semibold text-gray-700">b) Sự tạo thành Magnesium Chloride (MgCl₂)</span>
+                                <i class="fas fa-chevron-down text-gray-400 group-hover:text-gray-600 transition"></i>
+                            </button>
+                            <div id="desc-mgcl2" class="hidden p-4 text-gray-600 text-sm border-l-4 border-purple-400 ml-2 mt-2 bg-purple-50 rounded-r">
+                                Tương tự CaCl₂, Mg nhường 2e (mỗi Cl nhận 1e) tạo Mg<sup>2+</sup> và 2 ion Cl<sup>-</sup>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-300 py-8 text-center mt-12">
+        <p class="text-sm">&copy; 2024 Interactive Chemistry Learning. Based on source material: "Sự tạo thành liên kết ion".</p>
+    </footer>
+
+    <script>
+        // --- DATA & CONFIG ---
+        const scenarios = {
+            NaCl: {
+                id: 'NaCl',
+                formula: 'NaCl',
+                description: "Nguyên tử Na nhường 1 electron cho nguyên tử Cl.",
+                atoms: [
+                    { id: 'Na', type: 'metal', symbol: 'Na', valence: 1, size: 60, color: 'bg-blue-500', x: 30, y: 50 },
+                    { id: 'Cl', type: 'nonmetal', symbol: 'Cl', valence: 7, size: 50, color: 'bg-green-500', x: 70, y: 50 }
+                ],
+                moves: [
+                    { from: 'Na', to: 'Cl', count: 1, targetSlots: [6] } // Slot 6 is Left side of Cl
+                ],
+                finalCharge: { Na: '+1', Cl: '-1' },
+                finalPositions: { Na: 45, Cl: 55 } // % left
+            },
+            CaCl2: {
+                id: 'CaCl2',
+                formula: 'CaCl₂',
+                description: "Nguyên tử Ca nhường 2 electron, mỗi Cl nhận 1 electron.",
+                atoms: [
+                    { id: 'Cl1', type: 'nonmetal', symbol: 'Cl', valence: 7, size: 50, color: 'bg-green-500', x: 20, y: 50 },
+                    { id: 'Ca', type: 'metal', symbol: 'Ca', valence: 2, size: 70, color: 'bg-blue-500', x: 50, y: 50 },
+                    { id: 'Cl2', type: 'nonmetal', symbol: 'Cl', valence: 7, size: 50, color: 'bg-green-500', x: 80, y: 50 }
+                ],
+                moves: [
+                    { from: 'Ca', to: 'Cl1', count: 1, targetSlots: [2] }, // Cl1 is left, needs e on Right (2)
+                    { from: 'Ca', to: 'Cl2', count: 1, targetSlots: [6] }  // Cl2 is right, needs e on Left (6)
+                ],
+                finalCharge: { Ca: '+2', Cl1: '-1', Cl2: '-1' },
+                finalPositions: { Cl1: 40, Ca: 50, Cl2: 60 }
+            },
+            MgO: {
+                id: 'MgO',
+                formula: 'MgO',
+                description: "Nguyên tử Mg nhường 2 electron cho nguyên tử O.",
+                atoms: [
+                    { id: 'Mg', type: 'metal', symbol: 'Mg', valence: 2, size: 60, color: 'bg-blue-500', x: 35, y: 50 },
+                    { id: 'O', type: 'nonmetal', symbol: 'O', valence: 6, size: 50, color: 'bg-green-500', x: 65, y: 50 }
+                ],
+                moves: [
+                    { from: 'Mg', to: 'O', count: 2, targetSlots: [5, 7] } // Fill slots 5 and 7
+                ],
+                finalCharge: { Mg: '+2', O: '-2' },
+                finalPositions: { Mg: 45, O: 55 }
+            },
+            CaO: {
+                id: 'CaO',
+                formula: 'CaO',
+                description: "Ca nhường 2e tạo Ca²⁺, O nhận 2e tạo O²⁻. Hai ion hút nhau tạo CaO.",
+                atoms: [
+                    { id: 'Ca', type: 'metal', symbol: 'Ca', valence: 2, size: 70, color: 'bg-blue-500', x: 35, y: 50 },
+                    { id: 'O', type: 'nonmetal', symbol: 'O', valence: 6, size: 50, color: 'bg-green-500', x: 65, y: 50 }
+                ],
+                moves: [
+                    { from: 'Ca', to: 'O', count: 2, targetSlots: [5, 7] }
+                ],
+                finalCharge: { Ca: '+2', O: '-2' },
+                finalPositions: { Ca: 45, O: 55 }
+            },
+            MgCl2: {
+                id: 'MgCl2',
+                formula: 'MgCl₂',
+                description: "Mg nhường 2e (mỗi Cl nhận 1e) tạo Mg²⁺ và 2 ion Cl⁻.",
+                atoms: [
+                    { id: 'Cl1', type: 'nonmetal', symbol: 'Cl', valence: 7, size: 50, color: 'bg-green-500', x: 20, y: 50 },
+                    { id: 'Mg', type: 'metal', symbol: 'Mg', valence: 2, size: 60, color: 'bg-blue-500', x: 50, y: 50 },
+                    { id: 'Cl2', type: 'nonmetal', symbol: 'Cl', valence: 7, size: 50, color: 'bg-green-500', x: 80, y: 50 }
+                ],
+                moves: [
+                    { from: 'Mg', to: 'Cl1', count: 1, targetSlots: [2] },
+                    { from: 'Mg', to: 'Cl2', count: 1, targetSlots: [6] }
+                ],
+                finalCharge: { Mg: '+2', Cl1: '-1', Cl2: '-1' },
+                finalPositions: { Cl1: 42, Mg: 50, Cl2: 58 }
+            }
+        };
+
+        // --- STATE ---
+        let currentScenarioKey = 'NaCl';
+        let isAnimating = false;
+        let chartInstance = null;
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            loadScenario('NaCl');
+        });
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- CHART.JS LOGIC ---
+        function initChart() {
+            const ctx = document.getElementById('chargeChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Điện tích (Charge)',
+                        data: [],
+                        backgroundColor: [],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMin: -3,
+                            suggestedMax: 3,
+                            ticks: { stepSize: 1 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateChartData(scenario, step) {
+            const labels = scenario.atoms.map(a => `${a.symbol} (${a.id})`);
+            let data = [];
+            let colors = [];
+
+            if (step < 2) {
+                // Neutral
+                data = scenario.atoms.map(() => 0);
+                colors = scenario.atoms.map(() => '#94a3b8'); // Gray
+            } else {
+                // Charged
+                data = scenario.atoms.map(a => {
+                    const chargeStr = scenario.finalCharge[a.id];
+                    return parseInt(chargeStr); 
+                });
+                colors = scenario.atoms.map(a => {
+                    const charge = parseInt(scenario.finalCharge[a.id]);
+                    return charge > 0 ? '#3b82f6' : '#10b981'; 
+                });
+            }
+
+            chartInstance.data.labels = labels;
+            chartInstance.data.datasets[0].data = data;
+            chartInstance.data.datasets[0].backgroundColor = colors;
+            chartInstance.update();
+        }
+
+        // --- SIMULATION LOGIC ---
+
+        function loadScenario(key) {
+            if (isAnimating) return;
+            currentScenarioKey = key;
+            const data = scenarios[key];
+
+            // Tabs UI
+            document.querySelectorAll('.sim-tab').forEach(b => {
+                b.classList.remove('bg-blue-600', 'text-white');
+                b.classList.add('bg-white', 'text-gray-600');
+            });
+            document.querySelector(`.sim-tab[data-id="${key}"]`).classList.remove('bg-white', 'text-gray-600');
+            document.querySelector(`.sim-tab[data-id="${key}"]`).classList.add('bg-blue-600', 'text-white');
+
+            // Reset UI
+            document.getElementById('formula-badge').innerText = data.formula;
+            document.getElementById('dynamic-explanation').innerText = data.description;
+            resetLog();
+            
+            // Render Atoms
+            renderStage(data);
+            updateChartData(data, 0);
+
+            document.getElementById('play-btn').disabled = false;
+            document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function renderStage(data) {
+            const stage = document.getElementById('atom-stage');
+            stage.innerHTML = '';
+
+            data.atoms.forEach(atom => {
+                // Atom Wrapper
+                const wrapper = document.createElement('div');
+                wrapper.className = 'atom-wrapper';
+                wrapper.id = atom.id;
+                wrapper.style.left = `calc(${atom.x}% - 60px)`; // Center based on width
+                wrapper.style.top = `calc(${atom.y}% - 60px)`;
+                wrapper.style.width = '120px';
+                wrapper.style.height = '120px';
+
+                // Nucleus
+                const nucleus = document.createElement('div');
+                nucleus.className = `nucleus ${atom.color}`;
+                nucleus.style.width = `${atom.size}px`;
+                nucleus.style.height = `${atom.size}px`;
+                nucleus.innerText = atom.symbol;
+                wrapper.appendChild(nucleus);
+
+                // Charge Badge
+                const charge = document.createElement('div');
+                charge.className = 'charge-indicator';
+                charge.id = `charge-${atom.id}`;
+                nucleus.appendChild(charge);
+
+                // Shell (Visual Only)
+                const shell = document.createElement('div');
+                shell.className = 'electron-shell';
+                shell.style.width = '100px'; 
+                shell.style.height = '100px';
+                wrapper.appendChild(shell);
+
+                // Electrons
+                const radius = 50; // Half of shell size
+                
+                let electronIndices = [];
+                if (atom.type === 'metal') {
+                    if (atom.valence === 1) electronIndices = [2]; 
+                    else if (atom.valence === 2) electronIndices = [1, 3]; 
+                    else electronIndices = [1, 2, 3];
+                    
+                    if (atom.symbol === 'Ca' && data.id === 'CaCl2') electronIndices = [6, 2];
+                    if (atom.symbol === 'Mg' && data.id === 'MgCl2') electronIndices = [6, 2];
+
+                } else {
+                    if (atom.id === 'Cl1' && (data.id === 'CaCl2' || data.id === 'MgCl2')) {
+                        // Left Cl needs gap at 2 (Right)
+                        electronIndices = [0,1,3,4,5,6,7];
+                    } else {
+                        // Standard Cl on right needs gap at 6 (Left)
+                        if (atom.valence === 7) electronIndices = [0,1,2,3,4,5,7];
+                        // O (6 e). Gap at 5, 7.
+                        if (atom.valence === 6) electronIndices = [0,1,2,3,4,6];
+                    }
+                }
+
+                electronIndices.forEach((slotIdx, i) => {
+                    const dot = createElectronDot(atom.id, i, slotIdx, radius, atom.type);
+                    // Initial Position
+                    const pos = getRadialPos(slotIdx, radius);
+                    dot.style.left = `${pos.x + 54}px`; // +60 center - 6 radius
+                    dot.style.top = `${pos.y + 54}px`;
+                    wrapper.appendChild(dot);
+                });
+
+                stage.appendChild(wrapper);
+            });
+        }
+        
+        function createElectronDot(atomId, index, slot, radius, type) {
+            const dot = document.createElement('div');
+            dot.className = 'electron-dot';
+            dot.style.backgroundColor = type === 'metal' ? '#fbbf24' : '#10b981';
+            dot.id = `${atomId}-e-${index}`;
+            dot.dataset.slot = slot;
+            return dot;
+        }
+
+        function getRadialPos(index, radius) {
+            const angle = (360 / 8) * index - 90;
+            const rad = angle * (Math.PI / 180);
+            return {
+                x: Math.cos(rad) * radius,
+                y: Math.sin(rad) * radius
+            };
+        }
+
+        async function playSimulation() {
+            if (isAnimating) return;
+            isAnimating = true;
+            const btn = document.getElementById('play-btn');
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const data = scenarios[currentScenarioKey];
+
+            // STEP 1: Transfer
+            updateLog(1);
+            
+            // Execute all moves
+            const movePromises = data.moves.map((move) => {
+                return new Promise(resolve => {
+                    const sourceWrapper = document.getElementById(move.from);
+                    const targetWrapper = document.getElementById(move.to);
+                    
+                    const sourceDots = Array.from(sourceWrapper.querySelectorAll('.electron-dot'));
+                    const dotsToMove = sourceDots.slice(0, move.count);
+                    
+                    dotsToMove.forEach((dot, i) => {
+                        // 1. Calculate global positions
+                        const sRect = dot.getBoundingClientRect();
+                        const tRect = targetWrapper.getBoundingClientRect();
+                        const stageRect = document.getElementById('atom-stage').getBoundingClientRect();
+
+                        // 2. Detach from source, attach to stage for animation
+                        dot.style.left = (sRect.left - stageRect.left) + 'px';
+                        dot.style.top = (sRect.top - stageRect.top) + 'px';
+                        dot.style.position = 'absolute';
+                        document.getElementById('atom-stage').appendChild(dot);
+
+                        // 3. Find target slot (Visual Target on Stage)
+                        const targetSlot = move.targetSlots ? move.targetSlots[i] : 6;
+                        const radius = 50;
+                        const pos = getRadialPos(targetSlot, radius);
+                        // Target Wrapper center relative to stage
+                        const tWx = (tRect.left - stageRect.left) + 60;
+                        const tWy = (tRect.top - stageRect.top) + 60;
+                        
+                        const targetX = tWx + pos.x - 6; // -6 for centering dot
+                        const targetY = tWy + pos.y - 6;
+
+                        // 4. Animate to target coordinate
+                        setTimeout(() => {
+                            dot.style.left = `${targetX}px`;
+                            dot.style.top = `${targetY}px`;
+                        }, i * 100);
+
+                        // 5. AFTER ANIMATION: RE-PARENT TO TARGET WRAPPER
+                        // This makes the electron physically part of the new atom
+                        setTimeout(() => {
+                            targetWrapper.appendChild(dot);
+                            // Reset position to be relative to the wrapper
+                            dot.style.left = `${pos.x + 54}px`; // Same calculation as init
+                            dot.style.top = `${pos.y + 54}px`;
+                        }, 1000 + (i * 100)); // Time matches CSS transition + delay
+                    });
+                    
+                    setTimeout(resolve, 1500);
+                });
+            });
+
+            await Promise.all(movePromises);
+
+            // STEP 2: Ionization
+            updateLog(2);
+            updateChartData(data, 2); 
+            
+            Object.keys(data.finalCharge).forEach(atomId => {
+                const indicator = document.getElementById(`charge-${atomId}`);
+                indicator.innerText = data.finalCharge[atomId];
+                indicator.classList.add('visible');
+                
+                const nucleus = document.querySelector(`#${atomId} .nucleus`);
+                if(data.finalCharge[atomId].includes('+')) nucleus.classList.add('ring-4', 'ring-yellow-200');
+                else nucleus.classList.add('ring-4', 'ring-green-200');
+            });
+
+            await new Promise(r => setTimeout(r, 1000));
+
+            // STEP 3: Attraction
+            updateLog(3);
+            
+            // Move Wrappers. Since electrons are now children, they move with them!
+            Object.keys(data.finalPositions).forEach(atomId => {
+                const wrapper = document.getElementById(atomId);
+                wrapper.style.left = `calc(${data.finalPositions[atomId]}% - 60px)`;
+            });
+
+            await new Promise(r => setTimeout(r, 1500));
+            
+            // Finish
+            isAnimating = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> Hoàn thành';
+        }
+
+        function resetSimulation() {
+            isAnimating = false;
+            document.getElementById('play-btn').innerHTML = '<i class="fas fa-play"></i> Bắt đầu phản ứng';
+            loadScenario(currentScenarioKey);
+        }
+
+        function updateLog(step) {
+            document.querySelectorAll('#sim-log p').forEach(p => {
+                p.classList.remove('step-active');
+                p.classList.add('opacity-50');
+            });
+            const active = document.getElementById(`log-step-${step}`);
+            if (active) {
+                active.classList.add('step-active');
+                active.classList.remove('opacity-50');
+            }
+        }
+        
+        function resetLog() {
+            updateLog(0);
+        }
+
+        // --- PRACTICE SECTION LOGIC ---
+        let selectedCation = null;
+        let selectedAnion = null;
+
+        function selectIon(type, symbol, chargeVal) {
+            document.querySelectorAll(`.ion-btn.${type}`).forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500'));
+            const btn = document.querySelector(`.ion-btn.${type}[data-ion="${symbol}"]`);
+            btn.classList.add('ring-2', 'ring-offset-2', 'ring-blue-500');
+
+            if (type === 'cation') selectedCation = { symbol, val: chargeVal };
+            else selectedAnion = { symbol, val: chargeVal };
+
+            checkMatch();
+        }
+
+        function checkMatch() {
+            const resBox = document.getElementById('match-result');
+            
+            if (selectedCation && selectedAnion) {
+                resBox.classList.remove('hidden');
+                
+                let formulaHtml = "";
+
+                if (selectedCation.val === selectedAnion.val) {
+                    formulaHtml = `${selectedCation.symbol}${selectedAnion.symbol}`;
+                } else if (selectedCation.val === 1 && selectedAnion.val === 2) {
+                    formulaHtml = `${selectedCation.symbol}<sub>2</sub>${selectedAnion.symbol}`;
+                } else if (selectedCation.val === 2 && selectedAnion.val === 1) {
+                    formulaHtml = `${selectedCation.symbol}${selectedAnion.symbol}<sub>2</sub>`;
+                }
+
+                resBox.innerHTML = `
+                    <p class="text-sm text-gray-500 uppercase tracking-wide mb-1">Kết quả dự đoán</p>
+                    <div class="text-3xl font-bold text-blue-700 mb-2">${formulaHtml}</div>
+                    <div class="text-sm text-green-600 font-semibold flex items-center justify-center gap-2">
+                        <i class="fas fa-check-circle"></i> Chính xác!
+                    </div>
+                `;
+                resBox.classList.remove('bg-gray-50');
+                resBox.classList.add('bg-green-50', 'border-green-200');
+            }
+        }
+
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
